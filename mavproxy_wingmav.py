@@ -378,18 +378,12 @@ class JoystickControlModule(mp_module.MPModule):
             if pwm_values == self._last_pwm_values:
                 return
         self._last_pwm_values = pwm_values
+        override_list = [0] * 8
+        override_list[0] = roll_pwm
+        override_list[1] = pitch_pwm
+        override_list[2] = throttle_pwm
+        override_list[3] = yaw_pwm
         if self.rc_module:
-            override_source = self.rc_module.override
-            if override_source is None:
-                override_list = [0] * 8
-            else:
-                override_list = list(override_source)
-            if len(override_list) < 8:
-                override_list.extend([0] * (8 - len(override_list)))
-            override_list[0] = roll_pwm
-            override_list[1] = pitch_pwm
-            override_list[2] = throttle_pwm
-            override_list[3] = yaw_pwm
             try:
                 self.rc_module.override = override_list
             except Exception as e:
@@ -401,25 +395,14 @@ class JoystickControlModule(mp_module.MPModule):
             self.master.mav.rc_channels_override_send(
                 self.master.target_system,
                 self.master.target_component,
-                roll_pwm, pitch_pwm, throttle_pwm, yaw_pwm,
-                0, 0, 0, 0
+                *override_list
             )
         self.last_override_time = time.time()
 
     def _clear_rc_override(self):
         """Clear any RC override by setting channels 1-4 to 0 (no override)."""
+        override_list = [0] * 8
         if self.rc_module:
-            override_source = self.rc_module.override
-            if override_source is None:
-                override_list = [0] * 8
-            else:
-                override_list = list(override_source)
-            if len(override_list) < 8:
-                override_list.extend([0] * (8 - len(override_list)))
-            override_list[0] = 0
-            override_list[1] = 0
-            override_list[2] = 0
-            override_list[3] = 0
             try:
                 self.rc_module.override = override_list
             except Exception as e:
@@ -432,7 +415,7 @@ class JoystickControlModule(mp_module.MPModule):
                 self.master.mav.rc_channels_override_send(
                     self.master.target_system,
                     self.master.target_component,
-                    0, 0, 0, 0, 0, 0, 0, 0
+                    *override_list
                 )
             except Exception as e:
                 self._log(f"ERROR clearing RC override: {e}", error=True)
