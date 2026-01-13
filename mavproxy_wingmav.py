@@ -379,6 +379,15 @@ class JoystickControlModule(mp_module.MPModule):
                 return
         self._last_pwm_values = pwm_values
         override_list = [0] * 8
+        if self.rc_module and hasattr(self.rc_module, "override"):
+            try:
+                override_list = list(self.rc_module.override or [])
+            except Exception:
+                override_list = [0] * 8
+        if len(override_list) < 8:
+            override_list.extend([0] * (8 - len(override_list)))
+        else:
+            override_list = override_list[:8]
         override_list[0] = roll_pwm
         override_list[1] = pitch_pwm
         override_list[2] = throttle_pwm
@@ -402,6 +411,19 @@ class JoystickControlModule(mp_module.MPModule):
     def _clear_rc_override(self):
         """Clear any RC override by setting channels 1-4 to 0 (no override)."""
         override_list = [0] * 8
+        if self.rc_module and hasattr(self.rc_module, "override"):
+            try:
+                override_list = list(self.rc_module.override or [])
+            except Exception:
+                override_list = [0] * 8
+        if len(override_list) < 8:
+            override_list.extend([0] * (8 - len(override_list)))
+        else:
+            override_list = override_list[:8]
+        override_list[0] = 0
+        override_list[1] = 0
+        override_list[2] = 0
+        override_list[3] = 0
         if self.rc_module:
             try:
                 self.rc_module.override = override_list
